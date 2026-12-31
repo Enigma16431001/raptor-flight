@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0d1b27">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="F-22の操縦席で峡湾上空を飛び、敵の無人戦闘機を迎撃する一人称3Dフライトゲーム。スマホ・PC対応。">
+<title>RIDGELINE — F-22 Raptor</title>
+<link rel="icon" href="jet.svg" type="image/svg+xml">
+<link rel="stylesheet" href="screen.css">
+<link rel="preload" as="image" href="land.webp">
+</head>
+<body data-state="loading">
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg">
+<symbol id="jet" viewBox="0 0 32 32"><path stroke="none" fill="currentColor" d="M16 .5 18 6l.8 4 2.5-1 .8 3.8 8.8 8.2-1.1 2-9-1.9-.9 1.9 4 5.5-1.4 1.6-4.6-2.6-.4 3h-3l-.4-3-4.6 2.6-1.4-1.6 4-5.5-.9-1.9-9 1.9-1.1-2 8.8-8.2.8-3.8 2.5 1 .8-4z"/></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M10.8 4 5.5 9H2.6v6h2.9l5.3 5zM15 8q3 4 0 8m3-11q6 7 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M10.8 4 5.5 9H2.6v6h2.9l5.3 5zM15 9l6 6m0-6-6 6"/></symbol>
+<symbol id="question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.8 2.4Q12 12.4 12 14M12 17v.2"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke-width="3.5" d="M8 5v14M16 5v14"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="m8 5 7 7-7 7"/></symbol>
+<symbol id="missile" viewBox="0 0 28 28"><path fill="currentColor" stroke="none" d="m26 2-2 5-7 7v6l-2 2-2-5-4 4v4l-2 1-1-4-4-1 1-2h4l4-4-5-2 2-2h6l7-7z"/></symbol>
+<symbol id="gun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6M12 12h.1"/></symbol>
+<symbol id="switch" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="flareIcon" viewBox="0 0 24 24"><path d="M12 4v10M4 9l5 6m6 0 5-6M1 16l6 2m10 0 6-2M12 20h.1"/></symbol>
+</svg>
+<main id="app">
+<canvas id="world" aria-hidden="true"></canvas>
+<canvas id="traffic" aria-label="F-22の操縦席から見た峡湾の空域"></canvas>
+<canvas id="frame" aria-hidden="true"></canvas>
+<canvas id="hud" aria-hidden="true"></canvas>
+<div id="shade"></div>
+<header>
+ <div id="brand"><svg><use href="#jet"/></svg><div><b>F-22 <i>RAPTOR</i></b><small id="callsign">RIDGELINE</small></div></div>
+ <div id="status"><span id="objective"></span><span id="health"></span></div>
+ <nav>
+  <button aria-label="サウンド切替" id="audio"><svg><use href="#sound"/></svg></button>
+  <button aria-label="操作方法" id="help"><svg><use href="#question"/></svg></button>
+  <button aria-label="全画面の切替" id="full" hidden><svg><use href="#expand"/></svg></button>
+  <button aria-label="一時停止" id="hold" hidden><svg><use href="#pause"/></svg></button>
+ </nav>
+</header>
+<section id="briefing" hidden>
+ <div class="select">
+  <button id="prev" aria-label="前の任務"><svg><use href="#next"/></svg></button>
+  <div class="assignment"><small id="sector"></small><div class="mission"><b id="title"></b><span id="record"></span></div><p id="brief"></p></div>
+  <button id="nextMission" aria-label="次の任務"><svg><use href="#next"/></svg></button>
+ </div>
+ <button class="primary" id="launch">出撃<svg><use href="#next"/></svg></button>
+ <div id="hint"><span class="touch">左で操縦　右で射撃　</span><span class="desktop">WASD で操縦　F でミサイル　</span><button id="how">操作方法</button><span class="portrait">　横持ち推奨</span></div>
+</section>
+<section id="play" hidden>
+ <div id="notice" role="status"></div>
+ <div id="leftPanel">
+  <label id="thrust">推力 <input type="range" id="power" min="0" max="100" value="68" aria-label="推力"><output id="powerText">68%</output></label>
+  <div id="stick"><div id="knob"></div></div>
+ </div>
+ <div id="rightPanel">
+  <div class="systems">
+   <button id="target"><svg><use href="#switch"/></svg>目標</button>
+   <button id="assist">追尾<span>OFF</span></button>
+   <button id="flare"><svg><use href="#flareIcon"/></svg>フレア<span>6</span></button>
+  </div>
+  <div class="weapons">
+   <button id="cannon"><svg><use href="#gun"/></svg>機関砲<small>480</small></button>
+   <button id="rocket"><svg><use href="#missile"/></svg>ミサイル<small>6</small></button>
+  </div>
+ </div>
+</section>
+<div id="cover" hidden>
+ <section class="panel" id="modal" role="dialog" aria-modal="true" aria-labelledby="caption">
+  <small id="kicker">FLIGHT MANUAL</small><h2 id="caption"></h2>
+  <div id="guide" hidden>
+    <p class="touch">左側をドラッグして操縦。上で上昇、下で降下、左右で旋回します。推力はスライダーで調整できます。</p>
+    <p class="desktop">W / S で上昇・降下、A / D で左右に旋回。矢印キーでも操縦できます。Shift で加速、Ctrl で減速します。</p>
+    <dl>
+     <dt>目標 <kbd>Q</kbd></dt><dd>追う敵を切り替えます。画面外の敵は橙の矢印の方向です。</dd>
+     <dt>追尾 <kbd>T</kbd></dt><dd>ON で目標に向かって旋回し、近づくと減速。操縦中は手動操作が優先されます。</dd>
+     <dt>ミサイル <kbd>F</kbd></dt><dd>目標を中央に捉え、赤い LOCK が出たら発射。長押しでロックを待てます。</dd>
+     <dt>機関砲 <kbd>Space</kbd></dt><dd>敵の先に出る小さな緑の丸に照準を重ね、長押しで連射します。</dd>
+     <dt>フレア <kbd>C</kbd></dt><dd>敵ミサイルの警報が出たら放出。大きく旋回し続けても回避できます。</dd>
+    </dl>
+    <p>山や海に衝突するか、機体の耐久度がゼロになると任務失敗です。<span class="desktop"> P で一時停止。</span></p>
+  </div>
+  <p id="detail"></p>
+  <div class="actions"><button class="secondary" id="home">任務選択</button><button class="secondary" id="again">再出撃</button><button class="primary" id="continue">再開</button></div>
+ </section>
+</div>
+<section id="loading"><svg><use href="#jet"/></svg><b>RIDGELINE</b><span>空域を読み込み中</span><button hidden class="secondary" id="retry">再読み込み</button></section>
+</main>
+<script type="module" src="./main.js"></script>
+</body></html>
